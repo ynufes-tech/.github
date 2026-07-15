@@ -1,0 +1,31 @@
+# このファイルは GitHub Actions (`sync-core-members.yml`) が自動生成しています。
+# 手動で編集しないでください。
+# メンバーの追加・削除は `terraform/team_memberships.tf` を編集する PR で行ってください。
+core_members:
+  team_slug: core-members-2026
+  year: 2026
+  members:
+  - Hasegawa18
+  - huugayamashita
+  - Issy0507
+  - MTowa
+  - somanosuke
+all_members:
+  team_slug: all-members
+  members:
+  - aguri1102
+  - akari4455
+  - fujisawakanon
+  - Hasegawa18
+  - HashikawaNana
+  - hayato19
+  - hinata0629
+  - huugayamashita
+  - Issy0507
+  - ma2192006
+  - MTowa
+  - Sakiho-Ishii
+  - Shion1305
+  - shuma7
+  - somanosuke
+  - tomoyahiroe

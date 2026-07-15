@@ -1,0 +1,112 @@
+name: Sync Core Members
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+  repository_dispatch:
+    types:
+      - core-members-changed
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sync-core-members
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Generate GitHub App token
+        id: app_token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.SYNC_GH_APP_ID }}
+          private-key: ${{ secrets.SYNC_GH_APP_PRIVATE_KEY }}
+          owner: ynufes-tech
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Snapshot previous members
+        run: cp data/core_members.yaml /tmp/core_members_prev.yaml
+
+      - name: Fetch current Core Members
+        env:
+          GH_TOKEN: ${{ steps.app_token.outputs.token }}
+        run: |
+          uv run scripts/fetch_core_members.py \
+            --org ynufes-tech \
+            --out data/core_members.yaml
+
+      - name: Render profile README
+        run: uv run scripts/render_members.py
+
+      - name: Build PR body
+        id: diff
+        run: |
+          uv run python - <<'PY' > /tmp/pr_body.md
+          import pathlib
+          import yaml
+
+          prev = yaml.safe_load(pathlib.Path("/tmp/core_members_prev.yaml").read_text()) or {}
+          curr = yaml.safe_load(pathlib.Path("data/core_members.yaml").read_text()) or {}
+
+          def names(section):
+              return set(section.get("members", []) or [])
+
+          def diff_section(label, prev_section, curr_section):
+              prev_names = names(prev_section or {})
+              curr_names = names(curr_section or {})
+              added = sorted(curr_names - prev_names, key=str.lower)
+              removed = sorted(prev_names - curr_names, key=str.lower)
+              slug = (curr_section or {}).get("team_slug", "-")
+              out = [
+                  f"### {label} (team: `{slug}`)",
+                  f"- 現在のメンバー数: {len(curr_names)}",
+              ]
+              if added:
+                  out += ["", "**追加**", *[f"- @{n}" for n in added]]
+              if removed:
+                  out += ["", "**削除**", *[f"- @{n}" for n in removed]]
+              if not added and not removed:
+                  out += ["", "差分なし"]
+              return out
+
+          lines = ["## Core Members / Members 同期", ""]
+          lines += diff_section(
+              "Core Members", prev.get("core_members"), curr.get("core_members")
+          )
+          lines += ["", ""]
+          lines += diff_section(
+              "Members", prev.get("all_members"), curr.get("all_members")
+          )
+          lines += [
+              "",
+              "このPRは GitHub Actions が自動生成しています。",
+              "メンバー構成そのものの編集は `terraform/team_memberships.tf` で行ってください。",
+          ]
+          print("\n".join(lines))
+          PY
+
+      - name: Create pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ steps.app_token.outputs.token }}
+          branch: automation/core-members-sync
+          commit-message: "chore: sync Core Members membership"
+          title: "chore: Core Members のメンバー一覧を同期"
+          body-path: /tmp/pr_body.md
+          delete-branch: true
+          sign-commits: true
+          committer: "${{ steps.app_token.outputs.app-slug }}[bot] <${{ steps.app_token.outputs.app-slug }}[bot]@users.noreply.github.com>"
+          author: "${{ steps.app_token.outputs.app-slug }}[bot] <${{ steps.app_token.outputs.app-slug }}[bot]@users.noreply.github.com>"
+          labels: |
+            members
+            automation

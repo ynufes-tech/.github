@@ -1,0 +1,23 @@
+name: Validate Profile Render
+
+on:
+  pull_request:
+    paths:
+      - data/core_members.yaml
+      - scripts/render_members.py
+      - profile/README.md
+      - .github/workflows/validate-profile.yml
+  workflow_dispatch:
+
+jobs:
+  validate-render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Verify README is rendered
+        run: uv run scripts/render_members.py --check
