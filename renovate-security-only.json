@@ -1,0 +1,30 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "ynufes-tech 共通 Renovate プリセット（脆弱性パッチのみ PR 作成）",
+  "timezone": "Asia/Tokyo",
+  "dependencyDashboard": {
+    "enabled": true
+  },
+  "labels": [
+    "dependencies"
+  ],
+  "osvVulnerabilityAlerts": true,
+  "packageRules": [
+    {
+      "description": "脆弱性のない通常更新（major / minor / patch / pin / digest）はすべて無効化",
+      "matchPackageNames": [
+        "*"
+      ],
+      "enabled": false
+    }
+  ],
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "vulnerabilityFixStrategy": "lowest",
+    "groupName": "security fixes",
+    "groupSlug": "security",
+    "addLabels": [
+      "security"
+    ]
+  }
+}
